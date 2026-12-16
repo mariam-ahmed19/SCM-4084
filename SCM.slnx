@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/ServiceB/">
+    <Project Path="ServiceB/serviceB.csproj" />
+  </Folder>
+  <Project Path="ServiceA/ServiceA.csproj" />
+</Solution>
