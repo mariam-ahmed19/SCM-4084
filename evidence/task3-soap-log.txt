@@ -1,0 +1,45 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220180132
+Username: MARIAM\Mariam
+RunAs User: MARIAM\Mariam
+Configuration Name: 
+Machine: MARIAM (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\H&M\AppData\Local\Programs\Microsoft VS Code\5333c1dd67\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 4196
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== 0. Reset data ===
+{
+    "message":  "Reset to initial data"
+}
+=== 1. SOAP availability BEFORE the REST transaction (4084-R1) ===
+ult></GetAvailabilityResponse></s:Body></s:Envelope>
+
+=== 2. REST: create enrolment, 3 seats on 4084-R1 ===
+{
+    "id":  "ENR-1",
+    "teamId":  "TEAM-01",
+    "resourceId":  "4084-R1",
+    "seats":  3,
+    "status":  "Active",
+    "createdAt":  "2026-12-20T16:01:33.875871Z",
+    "updatedAt":  null
+}
+=== 3. SOAP availability AFTER (available must drop by 3) ===
+ult></GetAvailabilityResponse></s:Body></s:Envelope>
+
+=== 4. SOAP with invalid resource ID (must be a SOAP Fault) ===
+ID '4084-R9'</Message></InvalidResourceFault></detail></s:Fault></s:Body></s:Envelope>
+
+**********************
+Windows PowerShell transcript end
+End time: 20261220180134
+**********************

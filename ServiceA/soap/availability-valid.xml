@@ -1,0 +1,7 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:enr="http://scm4084/enrolment">
+  <soapenv:Body>
+    <enr:GetAvailability>
+      <enr:resourceId>4084-R1</enr:resourceId>
+    </enr:GetAvailability>
+  </soapenv:Body>
+</soapenv:Envelope>

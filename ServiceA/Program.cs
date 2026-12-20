@@ -1,23 +1,127 @@
+﻿using CoreWCF;
+using CoreWCF.Configuration;
+using CoreWCF.Description;
+using Microsoft.OpenApi.Any;
+using Microsoft.OpenApi.Models;
+using ServiceA;
+using ServiceB;
+using Swashbuckle.AspNetCore.SwaggerGen;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services.Configure<AssignmentOptions>(builder.Configuration.GetSection("Assignment"));
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddGrpcClient<CapacityService.CapacityServiceClient>(o =>
+    o.Address = new Uri(builder.Configuration["CapacityService:Address"]
+        ?? throw new InvalidOperationException("CapacityService:Address is not configured")));
+
+builder.Services.AddSingleton<EnrolmentService>();
+
+builder.Services.AddServiceModelServices().AddServiceModelMetadata();
+builder.Services.AddSingleton<IServiceBehavior, UseRequestHeadersForMetadataAddressBehavior>();
+builder.Services.AddTransient<AvailabilityService>();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(o =>
+{
+    o.SwaggerDoc("v1", new OpenApiInfo { Title = "Service A - Enrolment API", Version = "v1" });
+    o.SchemaFilter<ExampleSchemaFilter>();
+});
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.UseServiceModel(sb =>
 {
-    app.MapOpenApi();
-}
+    sb.AddService<AvailabilityService>();
+    sb.AddServiceEndpoint<AvailabilityService, IAvailabilityService>(new BasicHttpBinding(), "/soap/availability");
+    app.Services.GetRequiredService<ServiceMetadataBehavior>().HttpGetEnabled = true;
+});
 
-app.UseHttpsRedirection();
+app.UseSwagger();
+app.UseSwaggerUI();
 
-app.UseAuthorization();
+static IResult Fail(Outcome o) => Results.Json(new ErrorResponse(o.Error!), statusCode: o.Status);
 
-app.MapControllers();
+var api = app.MapGroup("/api/enrolments").WithTags("Enrolments");
+
+api.MapPost("/", async (CreateEnrolmentRequest req, EnrolmentService svc, CancellationToken ct) =>
+{
+    var r = await svc.CreateAsync(req, ct);
+    return r.Ok ? Results.Created($"/api/enrolments/{r.Value!.Id}", r.Value) : Fail(r);
+})
+.WithSummary("Create an enrolment (reserves seats in Service B)")
+.Produces<Enrolment>(201).Produces<ErrorResponse>(400).Produces<ErrorResponse>(409).Produces<ErrorResponse>(503);
+
+api.MapGet("/", async (EnrolmentService svc, CancellationToken ct) => Results.Ok(await svc.ListAsync(ct)))
+.WithSummary("List all enrolments")
+.Produces<List<Enrolment>>(200);
+
+api.MapGet("/{id}", async (string id, EnrolmentService svc, CancellationToken ct) =>
+{
+    var r = await svc.GetAsync(id, ct);
+    return r.Ok ? Results.Ok(r.Value) : Fail(r);
+})
+.WithSummary("Get an enrolment by ID")
+.Produces<Enrolment>(200).Produces<ErrorResponse>(404);
+
+api.MapPut("/{id}", async (string id, UpdateEnrolmentRequest req, EnrolmentService svc, CancellationToken ct) =>
+{
+    var r = await svc.UpdateAsync(id, req, ct);
+    return r.Ok ? Results.Ok(r.Value) : Fail(r);
+})
+.WithSummary("Change the seat count (adjusts the reservation in Service B)")
+.Produces<Enrolment>(200).Produces<ErrorResponse>(400).Produces<ErrorResponse>(404)
+.Produces<ErrorResponse>(409).Produces<ErrorResponse>(503);
+
+api.MapDelete("/{id}", async (string id, EnrolmentService svc, CancellationToken ct) =>
+{
+    var r = await svc.CancelAsync(id, ct);
+    return r.Ok ? Results.NoContent() : Fail(r);
+})
+.WithSummary("Cancel an enrolment (releases seats in Service B)")
+.Produces(204).Produces<ErrorResponse>(404).Produces<ErrorResponse>(409).Produces<ErrorResponse>(503);
+
+app.MapPost("/admin/reset", async (EnrolmentService svc, CancellationToken ct) =>
+{
+    var r = await svc.ResetAsync(ct);
+    return r.Ok ? Results.Ok(new { message = "Reset to initial data" }) : Fail(r);
+})
+.WithTags("Admin")
+.WithSummary("Reset Service B capacity and clear all enrolments")
+.Produces(200).Produces<ErrorResponse>(503);
 
 app.Run();
+
+public class ExampleSchemaFilter : ISchemaFilter
+{
+    public void Apply(OpenApiSchema schema, SchemaFilterContext ctx)
+    {
+        if (ctx.Type == typeof(CreateEnrolmentRequest))
+            schema.Example = new OpenApiObject
+            {
+                ["teamId"] = new OpenApiString("TEAM-01"),
+                ["resourceId"] = new OpenApiString("4084-R1"),
+                ["seats"] = new OpenApiInteger(3)
+            };
+        else if (ctx.Type == typeof(UpdateEnrolmentRequest))
+            schema.Example = new OpenApiObject { ["seats"] = new OpenApiInteger(4) };
+        else if (ctx.Type == typeof(Enrolment))
+            schema.Example = new OpenApiObject
+            {
+                ["id"] = new OpenApiString("ENR-1"),
+                ["teamId"] = new OpenApiString("TEAM-01"),
+                ["resourceId"] = new OpenApiString("4084-R1"),
+                ["seats"] = new OpenApiInteger(3),
+                ["status"] = new OpenApiString("Active"),
+                ["createdAt"] = new OpenApiString("2026-12-20T12:00:00Z"),
+                ["updatedAt"] = new OpenApiNull()
+            };
+        else if (ctx.Type == typeof(ErrorResponse))
+            schema.Example = new OpenApiObject
+            {
+                ["error"] = new OpenApiString("seats must be between 1 and 5")
+            };
+    }
+}
+
+public partial class Program { }
