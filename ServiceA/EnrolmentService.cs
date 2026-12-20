@@ -15,14 +15,17 @@ public class EnrolmentService
 {
     private readonly CapacityService.CapacityServiceClient _capacity;
     private readonly AssignmentOptions _opt;
+    private readonly SubscriptionHub _hub;
     private readonly Dictionary<string, Enrolment> _items = new();
     private readonly SemaphoreSlim _lock = new(1, 1);
     private int _seq;
 
-    public EnrolmentService(CapacityService.CapacityServiceClient capacity, IOptions<AssignmentOptions> opt)
+    public EnrolmentService(CapacityService.CapacityServiceClient capacity, IOptions<AssignmentOptions> opt,
+        SubscriptionHub hub)
     {
         _capacity = capacity;
         _opt = opt.Value;
+        _hub = hub;
     }
 
     private static DateTime Deadline() => DateTime.UtcNow.AddSeconds(5);
@@ -76,6 +79,7 @@ public class EnrolmentService
                 Status = EnrolmentStatus.Active, CreatedAt = DateTime.UtcNow
             };
             _items[id] = created;
+            _hub.Publish("created", id, resourceId, reply.Available);
             return Outcome.Success(201, created);
         }
         finally { _lock.Release(); }
@@ -127,6 +131,7 @@ public class EnrolmentService
 
             var updated = current with { Seats = seats, UpdatedAt = DateTime.UtcNow };
             _items[id] = updated;
+            _hub.Publish("updated", id, current.ResourceId, reply.Available);
             return Outcome.Success(200, updated);
         }
         finally { _lock.Release(); }
@@ -153,6 +158,7 @@ public class EnrolmentService
             if (!reply.Success) return Outcome.Fail(409, reply.Message);
 
             _items[id] = current with { Status = EnrolmentStatus.Cancelled, UpdatedAt = DateTime.UtcNow };
+            _hub.Publish("cancelled", id, current.ResourceId, reply.Available);
             return Outcome.Success(204);
         }
         finally { _lock.Release(); }

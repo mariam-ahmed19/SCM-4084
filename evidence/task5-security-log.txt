@@ -1,0 +1,63 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220192000
+Username: MARIAM\Mariam
+RunAs User: MARIAM\Mariam
+Configuration Name: 
+Machine: MARIAM (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\H&M\AppData\Local\Programs\Microsoft VS Code\5333c1dd67\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 36748
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== 0. Reset data (admin) ===
+[PASS] POST /admin/reset with admin token  ->  HTTP 200  (expected 200)
+
+=== 1. REST: missing / invalid tokens (all must be 401) ===
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] GET  no token  ->  HTTP 401  (expected 401)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] GET  malformed token  ->  HTTP 401  (expected 401)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] GET  wrong signing key  ->  HTTP 401  (expected 401)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] GET  tampered signature  ->  HTTP 401  (expected 401)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] GET  expired token  ->  HTTP 401  (expected 401)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] GET  wrong issuer  ->  HTTP 401  (expected 401)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] GET  wrong audience  ->  HTTP 401  (expected 401)
+
+=== 2. REST: valid tokens ===
+[PASS] GET  valid user token  ->  HTTP 200  (expected 200)
+[PASS] POST valid user token (3 seats on 4084-R1)  ->  HTTP 201  (expected 201)
+    created enrolment: ENR-1
+
+=== 3. Roles: PUT and DELETE are admin only ===
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (401) Unauthorized."
+[PASS] PUT    no token  ->  HTTP 401  (expected 401)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (403) Forbidden."
+[PASS] PUT    valid NON-admin token  ->  HTTP 403  (expected 403)
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (403) Forbidden."
+[PASS] DELETE valid NON-admin token  ->  HTTP 403  (expected 403)
+[PASS] PUT    admin token  ->  HTTP 200  (expected 200)
+[PASS] DELETE admin token  ->  HTTP 204  (expected 204)
+
+=== 4. WebSocket handshake (HTTP upgrade request) ===
+[PASS] handshake no token  ->  HTTP 401  (expected 401)
+[PASS] handshake invalid token  ->  HTTP 401  (expected 401)
+[PASS] handshake expired token  ->  HTTP 401  (expected 401)
+[PASS] handshake valid token  ->  HTTP 101  (expected 101)
+
+ALL SECURITY CHECKS PASSED
+**********************
+Windows PowerShell transcript end
+End time: 20261220192005
+**********************
